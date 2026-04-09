@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Budget Calculator Test</title>
+  <style>
+    body {
+      background: #050b1a;
+      color: #c8e0ff;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .container {
+      background: #0a1228;
+      border: 1px solid rgba(0,245,255,0.3);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    h1 { color: #00f5ff; }
+    h2 { color: #00d4e8; margin-top: 20px; }
+    .test-case {
+      background: #0f1a35;
+      padding: 15px;
+      margin: 10px 0;
+      border-left: 3px solid #00f5ff;
+      border-radius: 5px;
+    }
+    .result {
+      margin: 10px 0;
+      padding: 10px;
+      background: #1a2a4a;
+      border-radius: 5px;
+    }
+    .pass { color: #00ff88; }
+    .fail { color: #ff6b6b; }
+    code {
+      background: #0f1a35;
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: #00f5ff;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🧪 Budget Calculator Test Suite</h1>
+
+<div class="container">
+  <h2>Distance Calculation Tests</h2>
+  
+  <div class="test-case">
+    <h3>Test 1: Haversine Distance Formula</h3>
+    <div class="result" id="test1"></div>
+  </div>
+
+  <div class="test-case">
+    <h3>Test 2: Budget Scaling with Distance</h3>
+    <div class="result" id="test2"></div>
+  </div>
+
+  <div class="test-case">
+    <h3>Test 3: All Budget Tiers</h3>
+    <div class="result" id="test3"></div>
+  </div>
+
+  <div class="test-case">
+    <h3>Test 4: Multiple Destinations</h3>
+    <div class="result" id="test4"></div>
+  </div>
+</div>
+
+<script>
+  // Copy functions from the main app
+  function calculateDistance(lat1, lng1, lat2, lng2) {
+    const R = 6371; // Earth's radius in kilometers
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLng/2) * Math.sin(dLng/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  }
+
+  const BUDGET_MODELS = {
+    budget:   { stay: 1200, food: 600,  travelBase: 200,  kmRate: 2   },
+    standard: { stay: 4500, food: 1800, travelBase: 1200, kmRate: 10  },
+    luxury:   { stay: 18000,food: 5500, travelBase: 4500, kmRate: 35  }
+  };
+
+  function calculateBudget(style, distance) {
+    const m = BUDGET_MODELS[style];
+    const distFactor = Math.round(distance * m.kmRate);
+    const finalTravel = m.travelBase + distFactor;
+    const total = m.stay + m.food + finalTravel;
+    return {
+      stay: m.stay,
+      food: m.food,
+      travelBase: m.travelBase,
+      distFactor: distFactor,
+      travel: finalTravel,
+      total: total
+    };
+  }
+
+  const format = (n) => '₹' + n.toLocaleString();
+
+  // Test 1: Haversine Distance Formula
+  function test1() {
+    const delhi = { lat: 28.6139, lng: 77.2090, name: 'Delhi' };
+    const places = [
+      { lat: 26.9124, lng: 70.9127, name: 'Jaisalmer Fort', expectedKm: 648 },
+      { lat: 26.9855, lng: 75.8513, name: 'Amber Fort (Jaipur)', expectedKm: 268 },
+      { lat: 24.5714, lng: 73.6791, name: 'Lake Pichola (Udaipur)', expectedKm: 635 }
+    ];
+
+    let html = '<strong>From Delhi:</strong><br>';
+    places.forEach(place => {
+      const dist = calculateDistance(delhi.lat, delhi.lng, place.lat, place.lng);
+      const diff = Math.abs(dist - place.expectedKm);
+      const status = diff < 50 ? '<span class="pass">✅ PASS</span>' : '<span class="fail">❌ FAIL</span>';
+      html += `<br>${place.name}: ${dist.toFixed(1)} km (expected ~${place.expectedKm} km) ${status}`;
+    });
+
+    document.getElementById('test1').innerHTML = html;
+  }
+
+  // Test 2: Budget Scaling with Distance
+  function test2() {
+    const delhi = { lat: 28.6139, lng: 77.2090 };
+    const jaisalmer = { lat: 26.9124, lng: 70.9127 };
+    const distance = calculateDistance(delhi.lat, delhi.lng, jaisalmer.lat, jaisalmer.lng);
+
+    let html = `<strong>Budget scaling for ${distance.toFixed(1)} km journey:</strong><br><br>`;
+    
+    const budgetCalc = calculateBudget('budget', distance);
+    const standardCalc = calculateBudget('standard', distance);
+    const luxuryCalc = calculateBudget('luxury', distance);
+
+    html += `<strong>Budget Tier:</strong><br>`;
+    html += `  Stay: ${format(budgetCalc.stay)} + Food: ${format(budgetCalc.food)} + Travel: ${format(budgetCalc.travel)}<br>`;
+    html += `  Travel breakdown: Base ${format(budgetCalc.travelBase)} + Distance (${distance.toFixed(1)}km × ₹2) ${format(budgetCalc.distFactor)} = ${format(budgetCalc.travel)}<br>`;
+    html += `  <strong>Total: ${format(budgetCalc.total)}</strong><br><br>`;
+
+    html += `<strong>Standard Tier:</strong><br>`;
+    html += `  Stay: ${format(standardCalc.stay)} + Food: ${format(standardCalc.food)} + Travel: ${format(standardCalc.travel)}<br>`;
+    html += `  Travel breakdown: Base ${format(standardCalc.travelBase)} + Distance (${distance.toFixed(1)}km × ₹10) ${format(standardCalc.distFactor)} = ${format(standardCalc.travel)}<br>`;
+    html += `  <strong>Total: ${format(standardCalc.total)}</strong><br><br>`;
+
+    html += `<strong>Luxury Tier:</strong><br>`;
+    html += `  Stay: ${format(luxuryCalc.stay)} + Food: ${format(luxuryCalc.food)} + Travel: ${format(luxuryCalc.travel)}<br>`;
+    html += `  Travel breakdown: Base ${format(luxuryCalc.travelBase)} + Distance (${distance.toFixed(1)}km × ₹35) ${format(luxuryCalc.distFactor)} = ${format(luxuryCalc.travel)}<br>`;
+    html += `  <strong>Total: ${format(luxuryCalc.total)}</strong><br>`;
+
+    document.getElementById('test2').innerHTML = html;
+  }
+
+  // Test 3: All Budget Tiers
+  function test3() {
+    const delhi = { lat: 28.6139, lng: 77.2090 };
+    const places = [
+      { lat: 26.9124, lng: 70.9127, name: 'Jaisalmer Fort' },
+      { lat: 26.9855, lng: 75.8513, name: 'Amber Fort' },
+      { lat: 24.5714, lng: 73.6791, name: 'Lake Pichola' },
+      { lat: 15.2993, lng: 73.8243, name: 'Goa (Basilica)' }
+    ];
+
+    let html = '<table style="width:100%; border-collapse: collapse; margin-top: 10px;">';
+    html += '<tr style="background: #1a2a4a;"><td style="padding: 8px; border: 1px solid #00f5ff;"><strong>Place</strong></td>';
+    html += '<td style="padding: 8px; border: 1px solid #00f5ff;"><strong>Distance</strong></td>';
+    html += '<td style="padding: 8px; border: 1px solid #00f5ff;"><strong>Budget</strong></td>';
+    html += '<td style="padding: 8px; border: 1px solid #00f5ff;"><strong>Standard</strong></td>';
+    html += '<td style="padding: 8px; border: 1px solid #00f5ff;"><strong>Luxury</strong></td></tr>';
+
+    places.forEach(place => {
+      const dist = calculateDistance(delhi.lat, delhi.lng, place.lat, place.lng);
+      const b = calculateBudget('budget', dist);
+      const s = calculateBudget('standard', dist);
+      const l = calculateBudget('luxury', dist);
+
+      html += `<tr style="border: 1px solid #00f5ff;">`;
+      html += `<td style="padding: 8px;">${place.name}</td>`;
+      html += `<td style="padding: 8px; color: #00f5ff;">${dist.toFixed(1)} km</td>`;
+      html += `<td style="padding: 8px; color: #00ff88;">${format(b.total)}</td>`;
+      html += `<td style="padding: 8px; color: #00f5ff;">${format(s.total)}</td>`;
+      html += `<td style="padding: 8px; color: #ff006e;">${format(l.total)}</td>`;
+      html += `</tr>`;
+    });
+    html += '</table>';
+
+    document.getElementById('test3').innerHTML = html;
+  }
+
+  // Test 4: Multiple Destinations
+  function test4() {
+    const startLocations = [
+      { name: 'Delhi', lat: 28.6139, lng: 77.2090 },
+      { name: 'Mumbai', lat: 19.0760, lng: 72.8777 },
+      { name: 'Bangalore', lat: 12.9716, lng: 77.5946 }
+    ];
+
+    const destination = { name: 'Taj Mahal (Agra)', lat: 27.1751, lng: 78.0421 };
+
+    let html = `<strong>Budget from different cities to ${destination.name}:</strong><br><br>`;
+
+    startLocations.forEach(start => {
+      const dist = calculateDistance(start.lat, start.lng, destination.lat, destination.lng);
+      const budget = calculateBudget('budget', dist);
+      html += `<strong>From ${start.name}:</strong> ${dist.toFixed(1)} km away<br>`;
+      html += `  Budget: ${format(budget.total)} (Travel: ${format(budget.travel)})<br><br>`;
+    });
+
+    document.getElementById('test4').innerHTML = html;
+  }
+
+  // Run all tests
+  test1();
+  test2();
+  test3();
+  test4();
+</script>
+
+</body>
+</html>
